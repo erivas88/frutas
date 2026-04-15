@@ -1,0 +1,34 @@
+name: Despliegue SSH a Git Test 🚀
+
+on:
+  push:
+    branches:
+      - main  # Si tu rama se llama 'master', cámbiala aquí
+
+jobs:
+  deploy:
+    name: Sincronizando con cPanel
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 🚚 Obtener código de GitHub
+        uses: actions/checkout@v3
+
+      - name: 🔑 Configurar llave SSH
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          known_hosts: 'just-a-placeholder-value'
+
+      - name: 🚀 Ejecutar Rsync
+        run: |
+          # 1. Escanear el servidor para evitar errores de conexión
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          
+          # 2. Sincronizar archivos
+          # --delete: (Opcional) Borra en cPanel lo que tú borres en GitHub. 
+          # Quítalo si prefieres mantener archivos viejos en el servidor.
+          rsync -avz --delete -e "ssh -p ${{ secrets.SSH_PORT }}" \
+            --exclude '.git*' \
+            --exclude '.github*' \
+            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/home/gpconsul/public_html/git_test/
